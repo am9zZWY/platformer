@@ -2,340 +2,649 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Platform Jumper Multiplayer</title>
-    <meta name="google-signin-client_id" content="YOUR_GOOGLE_CLIENT_ID">
-    <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Platform Jumper</title>
     <style>
+        @font-face {
+            font-family: "Jersey 10";
+            src: url("node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2") format("woff2");
+        }
+
+        @font-face {
+            font-family: "Pixelify Sans";
+            font-weight: 700;
+            src: url("node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-700-normal.woff2") format("woff2");
+        }
+
+        :root {
+            --ink: #241a45;
+            --panel: #33265f;
+            --lava: #e23d28;
+            --lava-dark: #9c1f2b;
+            --sun: #ffd23f;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            min-width: 0;
+            touch-action: pan-x pan-y; /* scrolling, but no zooming */
+        }
+
+        [hidden], dialog:not([open]) {
+            display: none !important;
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background-color: #2c3e50;
+            font: 23px/1.15 "Jersey 10", ui-monospace, monospace;
+            font-synthesis: none;
+            background-color: #7fd3cf;
             color: white;
+            height: 100dvh;
             display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
-            overflow-x: hidden;
-            padding: 10px;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
-        #gameContainer {
-            text-align: center;
-            background-color: #34495e;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-            width: 100%;
-            max-width: 600px;
-        }
-
-        h1 {
-            font-size: clamp(1.5rem, 5vw, 2rem);
-            margin-bottom: 15px;
-        }
-
-        #gameCanvas {
-            border: 2px solid #ecf0f1;
-            background-color: #87CEEB;
-            display: block;
-            margin: 15px auto;
-            max-width: 100%;
-            height: auto;
-        }
-
-        /* Canvas wrapper for proper scaling */
-        .canvas-wrapper {
+        #stage {
             position: relative;
-            width: 100%;
-            max-width: 400px;
-            margin: 0 auto;
+            flex: 1;
+            min-height: 0;
             overflow: hidden;
         }
 
-        .controls {
-            margin: 15px 0;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
+        #gameCanvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .outline {
+            text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink),
+                2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink);
+        }
+
+        /* --- Controls --- */
+
+        button, input, select, textarea {
+            font: inherit;
+            color: inherit;
+            border: none;
+            border-radius: 0;
         }
 
         button {
-            background-color: #3498db;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
+            --face: white;
+            --edge: #c9c3de;
+            min-height: 48px;
+            padding: 8px 18px;
+            background-color: var(--face);
+            color: var(--ink);
+            box-shadow: inset 0 -5px var(--edge), 0 0 0 4px var(--ink);
             cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s;
-            touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
         }
 
-        button:hover, button:active {
-            background-color: #2980b9;
+        button:hover {
+            filter: brightness(1.06);
+        }
+
+        button:active {
+            transform: translateY(3px);
+            box-shadow: inset 0 -2px var(--edge), 0 0 0 4px var(--ink);
         }
 
         button:disabled {
-            background-color: #7f8c8d;
-            cursor: not-allowed;
+            --face: #a59fc0;
+            --edge: #857ea6;
+            filter: none;
+            transform: none;
+            cursor: default;
         }
 
-        input {
-            padding: 10px;
-            border-radius: 5px;
-            border: 1px solid #bdc3c7;
-            font-size: 16px;
+        #mainButton {
+            min-height: 64px;
+            font-size: 34px;
+        }
+
+        #mainButton:not(:disabled), #rematchYes {
+            --face: var(--lava);
+            --edge: var(--lava-dark);
+            color: white;
+        }
+
+        input:not([type]), textarea {
             width: 100%;
-            max-width: 250px;
+            min-height: 48px;
+            padding: 0 12px;
+            background-color: white;
+            color: var(--ink);
+            box-shadow: 0 0 0 4px var(--ink);
+            user-select: text;
+            -webkit-user-select: text;
         }
 
-        #sessionInfo {
-            margin: 10px 0;
-            padding: 10px;
-            background-color: #2c3e50;
-            border-radius: 5px;
-            word-break: break-all;
+        select {
+            width: 100%;
+            min-height: 48px;
+            padding: 0 12px;
+            background-color: var(--panel);
+            color: white;
+            box-shadow: 0 0 0 4px var(--ink);
+            text-align: center;
+            text-align-last: center;
+            cursor: pointer;
         }
 
-        #gameControls {
-            display: none;
-            margin: 15px 0;
-            gap: 20px;
-            justify-content: center;
+        input[type=checkbox] {
+            width: 20px;
+            height: 20px;
+            vertical-align: -2px;
+            accent-color: var(--lava);
         }
 
-        #gameControls button {
-            padding: 15px 30px;
-            font-size: 18px;
-            min-width: 100px;
+        a, summary {
+            color: var(--sun);
+            cursor: pointer;
         }
 
-        #itemsPanel {
-            display: none;
-            margin: 15px 0;
-            padding: 15px;
-            background-color: #2c3e50;
-            border-radius: 5px;
+        :focus-visible {
+            outline: 4px solid var(--sun);
+            outline-offset: 5px;
         }
 
-        .items-grid {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 10px;
+        /* --- Lobby and results --- */
+
+        .card {
+            width: min(360px, 100vw - 40px);
+            padding: 22px;
+            display: grid;
+            gap: 16px;
+            background-color: var(--panel);
+            color: white;
+            box-shadow: 0 0 0 4px var(--ink), 0 0 0 8px white, 0 0 0 12px var(--ink);
         }
 
-        .item-button {
-            background-color: #e74c3c;
-            padding: 0;
-            font-size: 24px;
-            border-radius: 50%;
-            width: 60px;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        .card h1, .card h2 {
+            font-size: 40px;
+            font-weight: 400;
+            line-height: 1;
         }
 
-        .item-button:hover, .item-button:active {
-            background-color: #c0392b;
+        #panel {
+            position: absolute;
+            inset: 0;
+            padding: 20px;
+            overflow-y: auto;
+            display: grid;
+            justify-items: center;
+            align-content: safe center;
         }
 
-        .item-cooldown {
-            background-color: #c89189;
-            cursor: not-allowed;
+        .title {
+            width: min(300px, 100%);
+            display: grid;
+            gap: 18px;
+            text-align: center;
         }
 
-        #highScores {
-            margin-top: 15px;
-            padding: 15px;
-            background-color: #2c3e50;
-            border-radius: 5px;
+        .title h1 {
+            justify-self: center;
+            white-space: pre;
+            font: 700 clamp(50px, min(17vw, 11vh), 88px)/.84 "Pixelify Sans", "Jersey 10", monospace;
+            letter-spacing: -.01em;
+            text-shadow: 0 3px var(--sun), 0 6px #ff8a2b, 0 9px var(--lava), 0 12px var(--lava-dark),
+                4px 12px var(--ink), -4px 12px var(--ink), 0 16px var(--ink), 4px 0 var(--ink), -4px 0 var(--ink),
+                0 -4px var(--ink), 4px 6px var(--ink), -4px 6px var(--ink);
         }
 
-        .score-item {
-            margin: 5px 0;
+        #leaveLink {
+            justify-self: center;
             padding: 8px;
-            background-color: #34495e;
-            border-radius: 3px;
-            font-size: 14px;
         }
 
-        #loginPanel {
-            margin: 15px 0;
+        #me {
+            justify-self: center;
+            width: 192px;
+            height: 144px;
+            image-rendering: pixelated;
         }
 
-        #userInfo {
-            margin: 10px 0;
-            padding: 10px;
-            background-color: #2c3e50;
-            border-radius: 5px;
+        #nameInput {
+            height: 50px;
+            text-align: center;
+            font-size: 28px;
+            background-color: var(--ink);
+            color: white;
+        }
+
+        #result {
+            font-size: 110px;
+            line-height: .75;
+        }
+
+        .players {
+            list-style: none;
+            display: grid;
+            gap: 4px;
+            text-align: left;
+        }
+
+        .players li {
+            display: grid;
+            grid-template-columns: 18px 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            min-height: 36px;
+            padding: 0 10px;
+            background-color: var(--panel);
+        }
+
+        /* Removes the player, only the host has it */
+        .players button {
+            width: 44px;
+            min-height: 36px;
+            margin-right: -10px;
+            padding: 0;
+            background: none;
+            box-shadow: none;
+            color: var(--sun);
+            font-size: 30px;
+            line-height: 1;
+        }
+
+        .players li.me {
+            background-color: var(--ink);
+        }
+
+        .players i, #ranking i {
+            height: 16px;
+            background-color: hsl(var(--hue) 85% 70%);
+            box-shadow: 0 0 0 2px var(--ink);
+        }
+
+        /* --- Dialogs --- */
+
+        dialog {
+            margin: auto;
+            border: none;
+            max-height: calc(100dvh - 40px);
+            overflow-y: auto;
+        }
+
+        dialog::backdrop {
+            background-color: #241a4599;
+        }
+
+        #room {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 16px;
+            align-items: center;
+        }
+
+        #qrCode {
+            width: 148px;
+            image-rendering: pixelated;
+        }
+
+        #roomCode {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 50px;
+            font-weight: 400;
+            line-height: 1;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        #joinForm, #offline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 4px solid var(--ink);
+        }
+
+        #joinForm label, #offline label {
+            width: 100%;
+        }
+
+        #offline button {
+            flex: 1;
+        }
+
+        #publicRooms {
+            width: 100%;
+            display: grid;
+            gap: 14px;
+        }
+
+        #publicRooms:empty {
+            display: none;
+        }
+
+        #rematchTitle {
+            outline: none;
+        }
+
+        #codeInput {
+            flex: 1;
+            text-transform: uppercase;
+        }
+
+        #codeInput::placeholder {
+            text-transform: none;
+        }
+
+        #backForm button {
+            width: 100%;
+        }
+
+        #pairing {
+            width: min(440px, 100vw - 40px);
+            padding: 18px; /* pairing.js relies on this to size the QR code */
+        }
+
+        #pairing img, #pairing video {
+            justify-self: center;
+            width: min(100%, 48dvh);
+        }
+
+        #pairing img {
+            image-rendering: pixelated;
+        }
+
+        #pairing video {
+            aspect-ratio: 1;
+            object-fit: cover;
+        }
+
+        #pairing textarea {
+            margin: 12px 0;
+            padding: 8px 12px;
+        }
+
+        #scanActions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        #scanActions button {
+            flex: 1;
+        }
+
+        #pairError {
+            color: var(--sun);
+        }
+
+        /* --- In the game --- */
+
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        #hud > * {
+            position: absolute;
+        }
+
+        #hud :empty:not(i) {
+            display: none;
+        }
+
+        #score {
+            top: 14px;
+            left: var(--inset);
+        }
+
+        #height {
+            font-size: clamp(52px, 11vh, 76px);
+            line-height: .8;
+            margin-bottom: 8px;
+        }
+
+        #bonus {
+            font-size: 28px;
+            color: var(--sun);
+        }
+
+        #carried {
+            font-size: 32px;
+        }
+
+        #ranking {
+            top: 14px;
+            right: var(--inset);
+            list-style: none;
+            display: grid;
+            gap: 2px;
+            justify-items: end;
+        }
+
+        #ranking li {
             display: flex;
             align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        .user-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            vertical-align: middle;
-            margin-right: 10px;
+        #ranking i {
+            width: 14px;
+            height: 12px;
         }
 
-        /* Mobile-specific styles */
-        @media (max-width: 480px) {
-            body {
-                padding: 5px;
+        #tip {
+            top: 27%;
+            left: 0;
+            right: 0;
+            max-width: 290px;
+            margin: auto;
+            font-size: 28px;
+            line-height: 1;
+            text-align: center;
+        }
+
+        #count {
+            top: 40%;
+            left: 0;
+            right: 0;
+            font: 700 130px/1 "Pixelify Sans", "Jersey 10", monospace;
+            text-align: center;
+        }
+
+        #lavaChip {
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 3px 12px;
+            white-space: nowrap;
+            background-color: var(--lava);
+            box-shadow: 0 0 0 4px var(--ink);
+        }
+
+        #lavaChip.near {
+            background-color: var(--sun);
+            color: var(--ink);
+        }
+
+        #touchControls {
+            touch-action: none;
+            display: none;
+            gap: 12px;
+            padding: 12px;
+            background-color: var(--ink);
+        }
+
+        #touchControls button {
+            flex: 1;
+            padding: 0;
+            height: 70px;
+            font-size: 28px;
+            touch-action: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* No room for the ranking next to the height */
+        @media (max-width: 600px) {
+            #height {
+                font-size: 52px;
             }
 
-            #gameContainer {
-                padding: 10px;
+            #ranking {
+                top: 66px;
             }
 
-            h1 {
-                font-size: 1.5rem;
-            }
-
-            button {
-                padding: 12px 16px;
-                font-size: 14px;
-            }
-
-            input {
-                font-size: 14px;
-                padding: 8px;
-            }
-
-            .item-button {
-                width: 50px;
-                height: 50px;
+            #ranking, #bonus, #effects {
                 font-size: 20px;
             }
 
-            #gameControls button {
-                padding: 12px 25px;
-                font-size: 16px;
-                min-width: 80px;
+            #tip {
+                top: 34%;
             }
         }
 
-        /* Prevent zoom on input focus for iOS */
-        @media (max-width: 768px) {
-            input, select, textarea {
-                font-size: 16px !important;
+        /* The blob makes room for the list of players */
+        @media (max-height: 740px) {
+            #slogan {
+                display: none;
+            }
+
+            #me:has(~ .players:not([hidden])) {
+                display: none;
             }
         }
 
-        /* Landscape mode adjustments */
+        /* Phones in landscape: the buttons matter more than the blob and the slogan */
+        @media (max-height: 500px) {
+            #me, #slogan {
+                display: none;
+            }
+        }
+
         @media (max-height: 500px) and (orientation: landscape) {
-            body {
-                align-items: center;
+            #leaveLink {
+                position: absolute;
+                top: 8px;
+                left: 12px;
             }
+        }
 
-            #gameContainer {
+        @media (pointer: coarse) {
+            #touchControls {
                 display: flex;
-                flex-direction: row;
-                flex-wrap: wrap;
-                justify-content: center;
-                align-items: flex-start;
-                gap: 20px;
-            }
-
-            .canvas-wrapper {
-                flex: 0 0 auto;
-            }
-
-            #highScores {
-                max-width: 300px;
             }
         }
     </style>
 </head>
 <body>
-<div id="gameContainer">
-    <h1>Platform Jumper Multiplayer</h1>
+<div id="stage">
+    <canvas id="gameCanvas" aria-label="Game view"></canvas>
 
-    <div id="userInfo" style="display: none;"></div>
-
-    <div class="controls">
-        <button id="startBtn">Start New Game</button>
-        <input type="text" id="nameInput" placeholder="Enter Name">
-        <input type="text" id="hostPeerIdInput" placeholder="Enter Host Peer ID">
-        <button id="joinBtn">Join Session</button>
-    </div>
-
-    <div id="sessionInfo" style="display: none;">
-        Host Peer ID: <strong id="myPeerId"></strong>
-    </div>
-
-    <div class="canvas-wrapper">
-        <canvas id="gameCanvas" width="400" height="600"></canvas>
-    </div>
-
-    <div id="gameControls">
-        <button id="gameControlLeft">Left</button>
-        <button id="gameControlRight">Right</button>
-    </div>
-
-    <div id="itemsPanel">
-        <h3>Use Items</h3>
-        <div class="items-grid">
-            <button class="item-button" data-item="bomb">💣</button>
-            <button class="item-button" data-item="monster">👾</button>
-            <button class="item-button" data-item="break">🔨</button>
-            <button class="item-button" data-item="wind">💨</button>
-            <button class="item-button" data-item="teleport">🕹️</button>
+    <div id="hud" hidden>
+        <div id="score" class="outline">
+            <div id="height"></div>
+            <div id="bonus"></div>
+            <div id="carried"></div>
+            <div id="effects"></div>
         </div>
+        <ol id="ranking" class="outline" aria-label="Ranking"></ol>
+        <p id="tip" class="outline"></p>
+        <p id="count" class="outline"></p>
+        <p id="lavaChip"></p>
     </div>
 
-    <div id="highScores">
-        <h3>High Scores</h3>
-        <div id="scoresList"></div>
-    </div>
+    <main id="panel">
+        <div id="menu" class="title">
+            <a id="leaveLink" class="outline" href="./">Leave room</a>
+            <h1 id="headline">Platform Jumper</h1>
+            <canvas id="me" width="48" height="36" aria-hidden="true"></canvas>
+            <p id="result"></p>
+            <p id="status" class="outline" role="status" hidden></p>
+            <input id="nameInput" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+            <ul class="players" aria-label="Players"></ul>
+            <select id="botLevel" aria-label="Bots" autocomplete="off">
+                <option value="">No bots</option>
+                <option value="easy">Against easy bots</option>
+                <option value="medium">Against medium bots</option>
+                <option value="hard">Against hard bots</option>
+            </select>
+            <button id="mainButton">Start</button>
+            <button id="inviteButton">Play with friends</button>
+            <label id="tiltOption" class="outline" hidden><input id="tilt" type="checkbox" autocomplete="off"> Tilt to steer</label>
+            <p id="slogan" class="outline">Climb before the lava catches you</p>
+        </div>
+    </main>
 </div>
 
-<script>
-	window.addEventListener('load', function () {
-		const canvas = document.getElementById('gameCanvas');
-		const wrapper = document.querySelector('.canvas-wrapper');
+<div id="touchControls" hidden>
+    <button data-key="left" aria-label="Left">◀</button>
+    <button data-key="down" aria-label="Fall faster">▼</button>
+    <button id="itemButton" aria-label="Use item" disabled>🎁</button>
+    <button data-key="right" aria-label="Right">▶</button>
+</div>
 
-		function resizeCanvas() {
-			const maxWidth = wrapper.clientWidth;
-			const scale = Math.min(maxWidth / 400, 1);
+<dialog id="invite" class="card" aria-labelledby="inviteTitle">
+    <h2 id="inviteTitle">Play with friends</h2>
+    <div id="room">
+        <img id="qrCode" alt="QR code to join this room">
+        <div>
+            <p>Room code</p>
+            <b id="roomCode"></b>
+            <button id="shareButton">Share link</button>
+        </div>
+    </div>
+    <label id="publicOption"><input id="publicRoom" type="checkbox" autocomplete="off"> Public room, anyone can join</label>
+    <ul class="players" aria-label="Players"></ul>
+    <form id="joinForm">
+        <div id="publicRooms" role="group" aria-label="Public rooms"></div>
+        <label for="codeInput">Join a friend's room</label>
+        <input id="codeInput" placeholder="Room code" autocomplete="off" required>
+        <button>Join</button>
+    </form>
+    <div id="offline">
+        <button id="pairHost">Offline invite</button>
+        <button id="pairGuest">Scan invite</button>
+        <label><input id="localOnly" type="checkbox"> Use local addresses only</label>
+    </div>
+    <form id="backForm" method="dialog">
+        <button>Back</button>
+    </form>
+</dialog>
 
-			if (scale < 1) {
-				canvas.style.transform = `scale(${scale})`;
-				canvas.style.transformOrigin = 'top center';
-				wrapper.style.height = `${600 * scale}px`;
-			} else {
-				canvas.style.transform = 'none';
-				wrapper.style.height = 'auto';
-			}
-		}
+<dialog id="rematch" class="card" aria-labelledby="rematchTitle" aria-describedby="rematchText">
+    <!-- Focused instead of a button, so pressing space at the end of a round doesn't answer -->
+    <h2 id="rematchTitle" tabindex="-1" autofocus>Rematch?</h2>
+    <p id="rematchText"></p>
+    <button id="rematchYes">Rematch</button>
+    <button id="rematchNo">Not now</button>
+</dialog>
 
-		resizeCanvas();
-		window.addEventListener('resize', resizeCanvas);
-		window.addEventListener('orientationchange', resizeCanvas);
-	});
-</script>
-<script>
-	document.querySelectorAll('#gameControls button, .item-button').forEach(button => {
-		button.addEventListener('touchend', function (e) {
-			e.preventDefault();
-		});
-	});
-</script>
-<script src="game.js"></script>
+<dialog id="pairing" class="card" aria-labelledby="pairTitle">
+    <h2 id="pairTitle">Offline pairing</h2>
+    <p id="pairHelp" role="status"></p>
+    <img id="pairQR" hidden alt="Offline pairing code">
+    <video id="preview" hidden muted playsinline></video>
+    <div id="scanActions">
+        <button id="scan">Scan with camera</button>
+        <button id="photo">Use photo</button>
+        <input id="imageFile" type="file" accept="image/*" hidden>
+    </div>
+    <p id="pairError" role="alert" hidden></p>
+    <details id="manual">
+        <summary>Copy or paste a code</summary>
+        <textarea id="outgoing" aria-label="Your code" readonly rows="2"></textarea>
+        <textarea id="incoming" aria-label="Other player's code" placeholder="Paste their code" rows="2"></textarea>
+        <button id="applyCode">Use code</button>
+    </details>
+    <button id="cancelPair">Cancel</button>
+</dialog>
+
+<script src="node_modules/qrcode-generator/dist/qrcode.js"></script>
+<script src="node_modules/jsqr/dist/jsQR.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
