@@ -6,7 +6,7 @@ import {
 	drawTower, hash, rect,
 } from './art.js';
 import {
-	BOMB_FUSE, BOMB_RADIUS, COUNTDOWN, ITEMS, LAVA_START, PX_PER_METRE, SELF_ITEMS,
+	BOMB_FUSE, BOMB_RADIUS, COUNTDOWN, ITEMS, LAVA_START, PX_PER_METRE, ROCKET_SPEED, SELF_ITEMS,
 	TICKS_PER_SECOND, WIDTH,
 	boxPlace, build, createBody, createBot, createWorld, freeze, growWorld, isBombed, isBroken, lavaAt, moveLava,
 	pickTarget, platformX, referee, rematchers, rollItem, shrink, stepBody, stepBot, takeBox, tiltSteering, warpTo,
@@ -164,6 +164,10 @@ function applyUpdate(player, update) {
 	for (const key of ['x', 'y', 'best', 't']) {
 		if (Number.isFinite(update[key])) player[key] = update[key];
 	}
+	// An absurd height would freeze everybody else's browser, which generates the course up to there
+	const highest = (matchTime() + COUNTDOWN) * TICKS_PER_SECOND * ROCKET_SPEED;
+	player.y = Math.min(player.y, highest);
+	player.best = Math.min(player.best, highest);
 	player.item = Object.hasOwn(ITEMS, update.item ?? '') ? update.item : null;
 	player.shield = Boolean(update.shield);
 	player.frozen = Boolean(update.frozen);
