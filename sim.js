@@ -27,7 +27,7 @@ const lavaDistance = (t) => Math.max(350, 1000 - 3.6 * t);
 const LAVA_CATCH_UP = 0.5; // extra px per second for every px too far away
 const LAVA_MAX_CATCH_UP = 600; // px per second
 const BOX_CHANCE = 0.18; // per platform
-const ROCKET_SPEED = 30;
+export const ROCKET_SPEED = 30; // nothing climbs faster
 const FREEZE_SECONDS = 2;
 const FEATHER_SECONDS = 5;
 const FEATHER_GRAVITY = 0.5;
